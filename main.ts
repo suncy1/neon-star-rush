@@ -1,12 +1,14 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// NEON STAR RUSH — the hand-in program (Node 22, standard library only).
+// The game lives in this directory's game/ folder: plain static files that a
+// desktop browser opens offline, game/index.html plus its ES modules, no
+// library and no network request. This program hands it in for the make.fun
+// "Make the best arcade game" bounty: it copies game/ and screenshots/ from
+// beside this file to /output and writes /output/dossier.json, the summary
+// the judge reads, with the vendored make.fun library. Before it copies
+// anything it runs a Neon Star Rush preflight of its own: the arena page,
+// the wave config and the four screenshots must all be present, and the
+// cover shot must be the live-combat frame, so a half-built entry never
+// reaches the judge looking finished.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -21,6 +23,33 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Neon Star Rush preflight: the arena page, the wave tuning and every
+// screenshot the entry promises must exist before anything is copied, and
+// the cover must be the live-combat frame (1-cover-play.jpg). A missing
+// piece stops the hand-in here, with its name, instead of letting the
+// judge meet a broken game. Returns the screenshot names in cover order.
+function neonPreflight(root: string): string[] {
+  const missing: string[] = [];
+  for (const rel of ['game/index.html', 'game/src/config.js', 'game/src/world.js', 'game/src/render.js']) {
+    if (!existsSync(join(root, rel))) missing.push(rel);
+  }
+  const shotsDir = join(root, 'screenshots');
+  const shots = existsSync(shotsDir)
+    ? readdirSync(shotsDir).filter((name) => !name.startsWith('.')).sort()
+    : [];
+  if (shots.length < 3 || shots.length > 4) missing.push(`screenshots/ (found ${shots.length}, need 3 or 4)`);
+  if (shots.length > 0 && shots[0] !== '1-cover-play.jpg') missing.push('screenshots/1-cover-play.jpg as the cover');
+  if (missing.length > 0) {
+    console.error(`NEON STAR RUSH: hand-in stopped, missing: ${missing.join(', ')}`);
+    process.exitCode = 1;
+    process.exit(1);
+  }
+  console.log(`NEON STAR RUSH: preflight ok, ${shots.length} screenshots, cover ${shots[0]}`);
+  return shots;
+}
+
+neonPreflight(here);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
